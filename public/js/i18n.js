@@ -1,7 +1,7 @@
 // Arabic / English dictionary
 window.I18N = {
   en: {
-    appName: 'QuickPlus Invoices', login: 'Sign in', username: 'Username', password: 'Password', logout: 'Logout',
+    appName: 'ORVANN Invoices', login: 'Sign in', username: 'Username', password: 'Password', logout: 'Logout',
     dashboard: 'Dashboard', invoices: 'Invoices', receipts: 'Payment Receipts', customers: 'Customers', services: 'Services',
     users: 'Users', settings: 'Branch Settings', account: 'My Account', allBranches: 'All branches', branch: 'Branch',
     egypt: 'Egypt', uae: 'UAE', language: 'العربية',
@@ -31,7 +31,7 @@ window.I18N = {
     newCustomerQuick: '+ New customer', loginTitle: 'Invoices System', loginSub: 'Egypt & UAE branches',
   },
   ar: {
-    appName: 'كويك بلس – الفواتير', login: 'تسجيل الدخول', username: 'اسم المستخدم', password: 'كلمة المرور', logout: 'تسجيل الخروج',
+    appName: 'أورفان – الفواتير', login: 'تسجيل الدخول', username: 'اسم المستخدم', password: 'كلمة المرور', logout: 'تسجيل الخروج',
     dashboard: 'لوحة التحكم', invoices: 'الفواتير', receipts: 'إيصالات الاستلام', customers: 'العملاء', services: 'الخدمات',
     users: 'المستخدمين', settings: 'إعدادات الفروع', account: 'حسابي', allBranches: 'كل الفروع', branch: 'الفرع',
     egypt: 'مصر', uae: 'الإمارات', language: 'English',

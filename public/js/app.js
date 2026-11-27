@@ -96,7 +96,7 @@
     document.body.innerHTML = `
       <div class="login-page">
         <form class="login-card" id="loginForm">
-          <img src="/img/quickplus.png" alt="" class="login-logo">
+          <img src="/img/orvann-logo-black.png" alt="ORVANN" class="login-logo">
           <h1>${t('loginTitle')}</h1>
           <p class="muted">🇪🇬 ${t('egypt')} · 🇦🇪 ${t('uae')}</p>
           ${field(t('username'), input('username', '', 'required autocomplete="username"'))}
@@ -121,14 +121,12 @@
 
   function renderShell() {
     applyLang();
-    const nav = [
-      ['dashboard', '📊'], ['invoices', '🧾'], ['receipts', '💵'], ['customers', '👥'], ['services', '🏷️'],
-      ...(isAdmin() ? [['users', '🔐'], ['settings', '⚙️']] : []), ['account', '👤'],
-    ];
+    const nav = ['dashboard', 'invoices', 'receipts', 'customers', 'services', ...(isAdmin() ? ['users', 'settings'] : []), 'account']
+      .map((k, i) => [k, String(i + 1).padStart(2, '0')]);
     document.body.innerHTML = `
       <div class="shell">
         <aside class="sidebar" id="sidebar">
-          <div class="brand"><img src="/img/quickplus.png" alt=""></div>
+          <div class="brand"><img src="/img/orvann-logo-white.png" alt="ORVANN"></div>
           <nav>${nav.map(([k, i]) => `<a href="#/${k}" data-nav="${k}"><span>${i}</span>${t(k)}</a>`).join('')}</nav>
           <div class="side-foot muted">${esc(S.user.full_name)}<br><small>${S.user.branch_id ? esc(bName(branchById(S.user.branch_id))) : t('admin')}</small></div>
         </aside>
@@ -140,7 +138,7 @@
               : `<select id="branchFilter"><option value="">🌐 ${t('allBranches')}</option>${S.branches.map((b) => `<option value="${b.id}" ${S.branchFilter == b.id ? 'selected' : ''}>${flag(b.code)} ${esc(bName(b))}</option>`).join('')}</select>`}
             </div>
             <div class="spacer"></div>
-            <button class="btn small" id="langToggle">🌐 ${t('language')}</button>
+            <button class="btn small link" id="langToggle">${t('language')}</button>
             <button class="btn small" id="logoutBtn">${t('logout')}</button>
           </header>
           <main id="view"></main>
