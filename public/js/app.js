@@ -12,7 +12,7 @@
   const t = (k) => (I18N[S.lang] && I18N[S.lang][k]) || I18N.en[k] || k;
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const today = () => new Date().toISOString().slice(0, 10);
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // local, not UTC
   const bName = (b) => (b ? (S.lang === 'ar' ? b.name_ar || b.name_en : b.name_en) : '');
   const branchById = (id) => S.branches.find((b) => b.id === Number(id));
   const isAdmin = () => S.user && S.user.role === 'admin';
@@ -390,7 +390,7 @@
 
   async function pageReceiptForm(view, params = {}) {
     let invoice = params.invoice ? await api(`/api/invoices/${params.invoice}`) : null;
-    const branchId = invoice ? invoice.branch_id : workingBranchId();
+    const branchId = invoice ? invoice.branch_id : Number(params.branch) || workingBranchId();
     view.innerHTML = `
       <div class="page-head"><h2>${t('newReceipt')}</h2></div>
       <form id="rcForm" class="card">
@@ -616,16 +616,10 @@
   }
 
   async function pageStatement(view, id) {
-    const all = await api(`/api/customers?${qs({ branch_id: S.branchFilter })}`);
-    let c = all.find((x) => x.id === Number(id));
-    if (!c) {
-      // customer might be outside the current filter
-      c = (await api('/api/customers')).find((x) => x.id === Number(id));
-    }
-    if (!c) throw new Error('Not found');
+    const c = await api(`/api/customers/${id}`);
     const [invs, rcs] = await Promise.all([
       api(`/api/invoices?${qs({ branch_id: c.branch_id, customer_id: c.id })}`),
-      api(`/api/receipts?${qs({ branch_id: c.branch_id })}`).then((r) => r.filter((x) => x.customer_id === c.id)),
+      api(`/api/receipts?${qs({ branch_id: c.branch_id, customer_id: c.id })}`),
     ]);
     const lines = [
       ...invs.filter((i) => i.status === 'active').map((i) => ({ date: i.date, ref: i.number, desc: t('invoice'), debit: i.total, credit: 0, href: `#/invoices/${i.id}` })),
@@ -635,7 +629,7 @@
     const cur = branchById(c.branch_id)?.currency || '';
     view.innerHTML = `
       <div class="page-head"><h2>${t('statement')}: ${esc(c.name)}</h2>
-        <div class="actions"><a class="btn primary" href="#/invoices/new?customer=${c.id}&branch=${c.branch_id}">+ ${t('newInvoice')}</a><a class="btn accent" href="#/receipts/new?customer=${c.id}">+ ${t('newReceipt')}</a><button class="btn" onclick="window.print()">🖨 ${t('print')}</button></div></div>
+        <div class="actions"><a class="btn primary" href="#/invoices/new?customer=${c.id}&branch=${c.branch_id}">+ ${t('newInvoice')}</a><a class="btn accent" href="#/receipts/new?customer=${c.id}&branch=${c.branch_id}">+ ${t('newReceipt')}</a><button class="btn" onclick="window.print()">🖨 ${t('print')}</button></div></div>
       <div class="card"><p>${flag(c.branch_code)} ${esc(bName(branchById(c.branch_id)))} · ${esc(c.phone)} ${c.email ? `· ${esc(c.email)}` : ''}</p>
       <div class="table-wrap">${lines.length ? `<table class="tbl"><thead><tr><th>${t('date')}</th><th>${t('number')}</th><th>${t('description')}</th><th class="num">${t('invoiced')}</th><th class="num">${t('paid')}</th><th class="num">${t('balance')}</th></tr></thead>
         <tbody>${lines.map((l) => { bal += l.debit - l.credit; return `<tr class="click" data-href="${l.href}"><td>${l.date}</td><td>${esc(l.ref)}</td><td>${esc(l.desc)}</td><td class="num">${l.debit ? money(l.debit) : ''}</td><td class="num">${l.credit ? money(l.credit) : ''}</td><td class="num">${money(bal)}</td></tr>`; }).join('')}</tbody>

@@ -17,12 +17,13 @@ app.use('/uploads', express.static(UPLOAD_DIR));
 
 // ---------------- helpers ----------------
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const today = () => new Date().toISOString().slice(0, 10);
 const nowLocal = () => {
   const d = new Date();
   const p = (x) => String(x).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 };
+// Local date (not UTC), so "today" is correct in Egypt/UAE after midnight.
+const today = () => nowLocal().slice(0, 10);
 class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const wrap = (fn) => (req, res) => {
   try {
@@ -147,12 +148,10 @@ app.put('/api/users/:id', adminOnly, wrap((req) => {
   const bid = branch_id ? Number(branch_id) : null;
   if (r === 'user' && !bid) throw new HttpError(400, 'Branch is required for branch users');
   if (u.id === req.user.id && (r !== 'admin' || !active)) throw new HttpError(400, 'You cannot demote or disable yourself');
+  if (password && String(password).length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
   db.prepare('UPDATE users SET full_name=?, role=?, branch_id=?, active=? WHERE id=?')
     .run(String(full_name || u.full_name).trim(), r, bid, active ? 1 : 0, u.id);
-  if (password) {
-    if (String(password).length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
-    db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(hashPassword(password), u.id);
-  }
+  if (password) db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(hashPassword(password), u.id);
   if (!active) db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
   return publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(u.id));
 }));
@@ -167,6 +166,13 @@ app.get('/api/customers', wrap((req) => {
     FROM customers c JOIN branches b ON b.id=c.branch_id
     WHERE (? IS NULL OR c.branch_id=?) AND (c.name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)
     ORDER BY c.name LIMIT 500`).all(bid, bid, q, q, q);
+}));
+
+app.get('/api/customers/:id', wrap((req) => {
+  const c = db.prepare('SELECT c.*, b.code branch_code FROM customers c JOIN branches b ON b.id=c.branch_id WHERE c.id=?').get(req.params.id);
+  if (!c) throw new HttpError(404, 'Customer not found');
+  assertBranchAccess(req, c.branch_id);
+  return c;
 }));
 
 function customerData(req) {
@@ -356,8 +362,10 @@ app.get('/api/receipts', wrap((req) => {
   return db.prepare(`${RECEIPT_SELECT}
     WHERE (? IS NULL OR r.branch_id=?) AND (? = '' OR substr(r.date,1,10)>=?) AND (? = '' OR substr(r.date,1,10)<=?)
       AND (r.number LIKE ? OR c.name LIKE ? OR c.phone LIKE ? OR r.description LIKE ?)
+      AND (? = '' OR r.customer_id = ?)
     ORDER BY r.date DESC, r.id DESC LIMIT 1000`).all(
     bid, bid, req.query.from || '', req.query.from || '', req.query.to || '', req.query.to || '', q, q, q, q,
+    req.query.customer_id || '', Number(req.query.customer_id) || 0,
   );
 }));
 
@@ -425,7 +433,7 @@ app.get('/api/dashboard', wrap((req) => {
     const linkedPaid = db.prepare(`SELECT IFNULL(SUM(r.amount),0) s FROM receipts r JOIN invoices i ON i.id=r.invoice_id WHERE r.branch_id=? AND r.status='active' AND i.status='active'`).get(b.id).s;
     const customers = db.prepare('SELECT COUNT(*) n FROM customers WHERE branch_id=?').get(b.id).n;
     const monthly = db.prepare(`SELECT substr(date,1,7) m, SUM(amount) total FROM receipts WHERE branch_id=? AND status='active'
-      AND date >= date('now','start of month','-5 months') GROUP BY m ORDER BY m`).all(b.id);
+      AND date >= date('now','localtime','start of month','-5 months') GROUP BY m ORDER BY m`).all(b.id);
     const recent = db.prepare(`${RECEIPT_SELECT} WHERE r.branch_id=? ORDER BY r.id DESC LIMIT 5`).all(b.id);
     return {
       branch: { id: b.id, code: b.code, name_en: b.name_en, name_ar: b.name_ar, currency: b.currency },

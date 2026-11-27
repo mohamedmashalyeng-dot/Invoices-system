@@ -18,11 +18,11 @@
   },
   "homepage": "https://github.com/mohamedmashalyeng-dot/Invoices-system#readme",
   "dependencies": {
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "express": "^5.3.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "private": true
 }

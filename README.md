@@ -27,7 +27,7 @@ An invoices & payment-receipts system for two branches, **Egypt** and **UAE**, w
 
 ## التشغيل | Getting started
 
-Requirements: Node.js 18 or later.
+Requirements: Node.js 22 or later.
 
 ```bash
 npm install
